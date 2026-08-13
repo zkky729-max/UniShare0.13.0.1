@@ -11,10 +11,14 @@ import {
 
 interface PostsPageProps {
   embedded?: boolean;
+
+  // التحكم في ظهور إنشاء المنشور
+  canCreatePost?: boolean;
 }
 
 function PostsPageContent({
   embedded = false,
+  canCreatePost = true,
 }: PostsPageProps) {
 
   const {
@@ -23,9 +27,6 @@ function PostsPageContent({
     activeFilter,
     setActiveFilter,
   } = useFeed();
-
-  // للتشخيص فقط
-  console.log("Current Filter:", activeFilter);
 
   if (loading) {
     return (
@@ -51,6 +52,11 @@ function PostsPageContent({
           : "mx-auto max-w-3xl space-y-6 px-4 py-8"
       }
     >
+
+      {/* ==========================================
+          PAGE HEADER
+      ========================================== */}
+
       {!embedded && (
         <div>
           <h1 className="text-3xl font-bold">
@@ -63,35 +69,72 @@ function PostsPageContent({
         </div>
       )}
 
+
+      {/* ==========================================
+          FEED TABS
+      ========================================== */}
+
       <FeedTabs
         activeTab={activeFilter}
         onChange={setActiveFilter}
       />
 
-      <CreatePost />
+
+      {/* ==========================================
+          CREATE POST
+          
+          يظهر فقط عندما يكون canCreatePost = true
+      ========================================== */}
+
+      {canCreatePost && (
+        <CreatePost />
+      )}
+
+
+      {/* ==========================================
+          POSTS
+      ========================================== */}
 
       <div className="space-y-6">
+
         {posts.length === 0 ? (
+
           <EmptyFeed />
+
         ) : (
+
           posts.map((post) => (
+
             <PostCard
               key={post.id}
               post={post}
             />
+
           ))
+
         )}
+
       </div>
+
     </div>
   );
 }
 
+
 export default function PostsPage(
   props: PostsPageProps
 ) {
+
   return (
+
     <FeedProvider>
-      <PostsPageContent {...props} />
+
+      <PostsPageContent
+        {...props}
+      />
+
     </FeedProvider>
+
   );
+
 }

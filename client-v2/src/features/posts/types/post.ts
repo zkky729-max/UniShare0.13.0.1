@@ -1,6 +1,8 @@
 export type AudienceType =
   | "public"
-  | "academic";
+  | "academic"
+  | "faculty"
+  | "specialty";
 
 export type AcademicPostType =
   | "lesson"
@@ -32,6 +34,8 @@ export interface Post {
   audienceType?: AudienceType;
 
   academicType?: AcademicPostType | null;
+
+  universityId?: string | null;
 
   facultyId?: string | null;
 

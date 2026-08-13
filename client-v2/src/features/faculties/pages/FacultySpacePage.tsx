@@ -4,7 +4,6 @@ import {
   BookOpen,
   Building2,
   ChevronLeft,
-  MessageSquare,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -21,8 +20,9 @@ import {
 
 import { supabase } from "@/lib/supabaseClient";
 
-import PostsPage from "../../posts/pages/PostsPage";
-
+// =====================================================
+// Types
+// =====================================================
 
 interface Faculty {
   id: string;
@@ -31,161 +31,113 @@ interface Faculty {
   university_id?: string | null;
 }
 
-
 interface Specialty {
   id: string;
   name: string;
   faculty_id?: string;
 }
 
+// =====================================================
+// Page
+// =====================================================
 
 export default function FacultySpacePage() {
-
   const { id } = useParams<{ id: string }>();
 
   const navigate = useNavigate();
 
-
   const [faculty, setFaculty] =
     useState<Faculty | null>(null);
-
 
   const [specialties, setSpecialties] =
     useState<Specialty[]>([]);
 
-
   const [loading, setLoading] =
     useState(true);
-
 
   const [error, setError] =
     useState("");
 
+  // ===================================================
+  // Load Faculty
+  // ===================================================
 
   useEffect(() => {
-
     async function loadFacultySpace() {
-
       if (!id) {
-
-        setError(
-          "معرف الكلية غير موجود"
-        );
-
+        setError("معرف الكلية غير موجود");
         setLoading(false);
-
         return;
       }
 
-
       try {
-
-        /*
-         * ==========================================
-         * FACULTY
-         * ==========================================
-         */
+        // =============================================
+        // Faculty
+        // =============================================
 
         const {
           data: facultyData,
           error: facultyError,
         } = await supabase
-
           .from("faculties")
-
           .select(
             "id,name,description,university_id"
           )
-
           .eq("id", id)
-
           .single();
 
-
         if (facultyError) {
-
           throw facultyError;
-
         }
-
 
         setFaculty(facultyData);
 
-
-        /*
-         * ==========================================
-         * SPECIALTIES
-         * ==========================================
-         */
+        // =============================================
+        // Specialties
+        // =============================================
 
         const {
           data: specialtiesData,
           error: specialtiesError,
         } = await supabase
-
           .from("specialties")
-
           .select(
             "id,name,faculty_id"
           )
-
           .eq("faculty_id", id)
-
           .order("name");
 
-
         if (specialtiesError) {
-
           throw specialtiesError;
-
         }
 
-
         setSpecialties(
-          specialtiesData || []
+          specialtiesData ?? []
         );
-
-      }
-
-      catch (err: any) {
-
+      } catch (err: any) {
         console.error(
           "Faculty Space error:",
           err
         );
 
-
         setError(
           err?.message ||
-          "تعذر تحميل مساحة الكلية"
+            "تعذر تحميل مساحة الكلية"
         );
-
-      }
-
-      finally {
-
+      } finally {
         setLoading(false);
-
       }
-
     }
 
-
     loadFacultySpace();
-
   }, [id]);
 
-
-  /*
-   * ==========================================
-   * LOADING
-   * ==========================================
-   */
+  // ===================================================
+  // Loading
+  // ===================================================
 
   if (loading) {
-
     return (
-
       <div
         className="
           min-h-screen
@@ -196,7 +148,6 @@ export default function FacultySpacePage() {
           p-6
         "
       >
-
         <div
           className="
             w-full
@@ -209,7 +160,6 @@ export default function FacultySpacePage() {
             shadow-sm
           "
         >
-
           <div
             className="
               flex
@@ -218,7 +168,6 @@ export default function FacultySpacePage() {
               text-center
             "
           >
-
             <div
               className="
                 flex
@@ -231,11 +180,8 @@ export default function FacultySpacePage() {
                 text-green-700
               "
             >
-
               <Building2 size={30} />
-
             </div>
-
 
             <h2
               className="
@@ -248,7 +194,6 @@ export default function FacultySpacePage() {
               جاري تحميل مساحة الكلية...
             </h2>
 
-
             <p
               className="
                 mt-2
@@ -258,28 +203,18 @@ export default function FacultySpacePage() {
             >
               يتم تحميل بيانات الكلية والتخصصات.
             </p>
-
           </div>
-
         </div>
-
       </div>
-
     );
-
   }
 
-
-  /*
-   * ==========================================
-   * ERROR
-   * ==========================================
-   */
+  // ===================================================
+  // Error
+  // ===================================================
 
   if (error) {
-
     return (
-
       <div
         className="
           min-h-screen
@@ -290,7 +225,6 @@ export default function FacultySpacePage() {
           p-6
         "
       >
-
         <div
           className="
             w-full
@@ -303,7 +237,6 @@ export default function FacultySpacePage() {
             shadow-sm
           "
         >
-
           <div
             className="
               flex
@@ -312,7 +245,6 @@ export default function FacultySpacePage() {
               text-center
             "
           >
-
             <div
               className="
                 flex
@@ -325,11 +257,8 @@ export default function FacultySpacePage() {
                 text-red-600
               "
             >
-
               <Building2 size={30} />
-
             </div>
-
 
             <h2
               className="
@@ -342,7 +271,6 @@ export default function FacultySpacePage() {
               تعذر تحميل الكلية
             </h2>
 
-
             <p
               className="
                 mt-3
@@ -353,7 +281,6 @@ export default function FacultySpacePage() {
             >
               {error}
             </p>
-
 
             <button
               onClick={() =>
@@ -374,43 +301,34 @@ export default function FacultySpacePage() {
                 hover:bg-green-800
               "
             >
-
               <ArrowRight size={18} />
 
               العودة إلى الكليات
-
             </button>
-
           </div>
-
         </div>
-
       </div>
-
     );
-
   }
-
 
   if (!faculty) {
-
     return null;
-
   }
 
+  // ===================================================
+  // Main
+  // ===================================================
 
   return (
-
     <div
       className="
         min-h-screen
         bg-gray-50
       "
     >
-
-      {/* ==========================================
+      {/* =================================================
           HERO
-      ========================================== */}
+      ================================================= */}
 
       <section
         className="
@@ -422,7 +340,6 @@ export default function FacultySpacePage() {
           to-green-950
         "
       >
-
         {/* Decorative background */}
 
         <div
@@ -453,7 +370,6 @@ export default function FacultySpacePage() {
           "
         />
 
-
         <div
           className="
             relative
@@ -465,7 +381,6 @@ export default function FacultySpacePage() {
             lg:px-8
           "
         >
-
           {/* Breadcrumb */}
 
           <div
@@ -478,7 +393,6 @@ export default function FacultySpacePage() {
               text-white/70
             "
           >
-
             <button
               onClick={() =>
                 navigate("/")
@@ -491,9 +405,7 @@ export default function FacultySpacePage() {
               الرئيسية
             </button>
 
-
             <ChevronLeft size={15} />
-
 
             <button
               onClick={() =>
@@ -507,9 +419,7 @@ export default function FacultySpacePage() {
               الكليات
             </button>
 
-
             <ChevronLeft size={15} />
-
 
             <span
               className="
@@ -520,9 +430,7 @@ export default function FacultySpacePage() {
             >
               {faculty.name}
             </span>
-
           </div>
-
 
           {/* Hero Content */}
 
@@ -535,15 +443,9 @@ export default function FacultySpacePage() {
               lg:items-center
             "
           >
-
             {/* Faculty Information */}
 
-            <div
-              className="
-                max-w-4xl
-              "
-            >
-
+            <div className="max-w-4xl">
               <div
                 className="
                   mb-6
@@ -561,13 +463,10 @@ export default function FacultySpacePage() {
                   text-green-300
                 "
               >
-
                 <Sparkles size={16} />
 
                 Faculty Space
-
               </div>
-
 
               <h1
                 className="
@@ -584,7 +483,6 @@ export default function FacultySpacePage() {
                 {faculty.name}
               </h1>
 
-
               {/* Faculty Meta */}
 
               <div
@@ -597,7 +495,6 @@ export default function FacultySpacePage() {
                   text-white/80
                 "
               >
-
                 <span
                   className="
                     inline-flex
@@ -605,16 +502,13 @@ export default function FacultySpacePage() {
                     gap-2
                   "
                 >
-
                   <Building2
                     size={18}
                     className="text-green-400"
                   />
 
                   كلية أكاديمية
-
                 </span>
-
 
                 <span
                   className="
@@ -626,7 +520,6 @@ export default function FacultySpacePage() {
                   •
                 </span>
 
-
                 <span
                   className="
                     inline-flex
@@ -634,16 +527,13 @@ export default function FacultySpacePage() {
                     gap-2
                   "
                 >
-
                   <BookOpen
                     size={18}
                     className="text-green-400"
                   />
 
                   {specialties.length} تخصص
-
                 </span>
-
 
                 <span
                   className="
@@ -655,7 +545,6 @@ export default function FacultySpacePage() {
                   •
                 </span>
 
-
                 <span
                   className="
                     inline-flex
@@ -663,18 +552,16 @@ export default function FacultySpacePage() {
                     gap-2
                   "
                 >
-
                   <Users
                     size={18}
                     className="text-green-400"
                   />
 
                   مجتمع الطلاب
-
                 </span>
-
               </div>
 
+              {/* Description */}
 
               <p
                 className="
@@ -686,28 +573,19 @@ export default function FacultySpacePage() {
                   md:text-lg
                 "
               >
-
                 {faculty.description ||
-                  `مساحة أكاديمية خاصة بكلية ${faculty.name}، تجمع الطلبة حول التخصصات والمنشورات والنقاشات والمحتوى الجامعي.`}
-
+                  `مساحة أكاديمية خاصة بكلية ${faculty.name}، تجمع الطلبة حول التخصصات والمعلومات الجامعية.`}
               </p>
 
+              {/* Action */}
 
-              {/* Actions */}
-
-              <div
-                className="
-                  mt-8
-                  flex
-                  flex-wrap
-                  gap-3
-                "
-              >
-
+              <div className="mt-8 flex flex-wrap gap-3">
                 <button
                   onClick={() =>
                     document
-                      .getElementById("specialties")
+                      .getElementById(
+                        "specialties"
+                      )
                       ?.scrollIntoView({
                         behavior: "smooth",
                       })
@@ -728,51 +606,14 @@ export default function FacultySpacePage() {
                     hover:bg-green-500
                   "
                 >
-
                   <BookOpen size={19} />
 
                   استكشف التخصصات
 
                   <ArrowLeft size={17} />
-
                 </button>
-
-
-                <button
-                  onClick={() =>
-                    document
-                      .getElementById("discussions")
-                      ?.scrollIntoView({
-                        behavior: "smooth",
-                      })
-                  }
-                  className="
-                    inline-flex
-                    items-center
-                    gap-2
-                    rounded-xl
-                    border
-                    border-white/20
-                    bg-white/10
-                    px-6
-                    py-3.5
-                    font-bold
-                    text-white
-                    transition
-                    hover:bg-white/15
-                  "
-                >
-
-                  <MessageSquare size={18} />
-
-                  منشورات ونقاشات
-
-                </button>
-
               </div>
-
             </div>
-
 
             {/* Faculty Identity Card */}
 
@@ -783,7 +624,6 @@ export default function FacultySpacePage() {
                 lg:justify-end
               "
             >
-
               <div
                 className="
                   flex
@@ -806,7 +646,6 @@ export default function FacultySpacePage() {
                   lg:w-72
                 "
               >
-
                 <div
                   className="
                     flex
@@ -821,11 +660,8 @@ export default function FacultySpacePage() {
                     ring-green-400/20
                   "
                 >
-
                   <Building2 size={40} />
-
                 </div>
-
 
                 <p
                   className="
@@ -838,7 +674,6 @@ export default function FacultySpacePage() {
                   Academic Faculty
                 </p>
 
-
                 <p
                   className="
                     mt-2
@@ -850,21 +685,15 @@ export default function FacultySpacePage() {
                 >
                   {faculty.name}
                 </p>
-
               </div>
-
             </div>
-
           </div>
-
         </div>
-
       </section>
 
-
-      {/* ==========================================
+      {/* =================================================
           MAIN CONTENT
-      ========================================== */}
+      ================================================= */}
 
       <main
         className="
@@ -875,10 +704,9 @@ export default function FacultySpacePage() {
           lg:px-8
         "
       >
-
-        {/* ==========================================
+        {/* =================================================
             STATS
-        ========================================== */}
+        ================================================= */}
 
         <section
           className="
@@ -886,13 +714,12 @@ export default function FacultySpacePage() {
             z-20
             -mt-8
             grid
-            grid-cols-2
+            grid-cols-1
             gap-3
-            md:grid-cols-3
+            sm:grid-cols-2
             md:gap-4
           "
         >
-
           <StatCard
             icon={<BookOpen size={23} />}
             value={specialties.length}
@@ -900,28 +727,17 @@ export default function FacultySpacePage() {
             description="التخصصات التابعة للكلية"
           />
 
-
-          <StatCard
-            icon={<MessageSquare size={23} />}
-            value="Feed"
-            label="منشورات"
-            description="نقاشات المجتمع الأكاديمي"
-          />
-
-
           <StatCard
             icon={<Users size={23} />}
             value="Community"
             label="مجتمع الطلاب"
-            description="تواصل ومشاركة المعرفة"
+            description="مجتمع الطلبة داخل الكلية"
           />
-
         </section>
 
-
-        {/* ==========================================
+        {/* =================================================
             SPACE NAVIGATION
-        ========================================== */}
+        ================================================= */}
 
         <section
           className="
@@ -934,36 +750,22 @@ export default function FacultySpacePage() {
             bg-white
             p-2
             shadow-sm
-            md:grid-cols-3
           "
         >
-
           <SpaceTab
             active
             icon={<BookOpen size={18} />}
             label="التخصصات"
             onClick={() =>
               document
-                .getElementById("specialties")
+                .getElementById(
+                  "specialties"
+                )
                 ?.scrollIntoView({
                   behavior: "smooth",
                 })
             }
           />
-
-
-          <SpaceTab
-            icon={<MessageSquare size={18} />}
-            label="المنشورات"
-            onClick={() =>
-              document
-                .getElementById("discussions")
-                ?.scrollIntoView({
-                  behavior: "smooth",
-                })
-            }
-          />
-
 
           <SpaceTab
             icon={<Building2 size={18} />}
@@ -975,13 +777,11 @@ export default function FacultySpacePage() {
               })
             }
           />
-
         </section>
 
-
-        {/* ==========================================
+        {/* =================================================
             SPECIALTIES
-        ========================================== */}
+        ================================================= */}
 
         <section
           id="specialties"
@@ -990,7 +790,6 @@ export default function FacultySpacePage() {
             scroll-mt-8
           "
         >
-
           <div
             className="
               mb-8
@@ -1002,9 +801,7 @@ export default function FacultySpacePage() {
               md:justify-between
             "
           >
-
             <div>
-
               <div
                 className="
                   mb-3
@@ -1015,13 +812,10 @@ export default function FacultySpacePage() {
                   text-green-700
                 "
               >
-
                 <BookOpen size={21} />
 
                 Academic Programs
-
               </div>
-
 
               <h2
                 className="
@@ -1034,7 +828,6 @@ export default function FacultySpacePage() {
                 تخصصات الكلية
               </h2>
 
-
               <p
                 className="
                   mt-3
@@ -1045,9 +838,7 @@ export default function FacultySpacePage() {
                 استكشف التخصصات والمسارات الأكاديمية
                 التابعة لهذه الكلية.
               </p>
-
             </div>
-
 
             <div
               className="
@@ -1066,18 +857,13 @@ export default function FacultySpacePage() {
                 text-green-700
               "
             >
-
               <BookOpen size={17} />
 
               {specialties.length} تخصص
-
             </div>
-
           </div>
 
-
           {specialties.length === 0 ? (
-
             <div
               className="
                 rounded-3xl
@@ -1090,13 +876,9 @@ export default function FacultySpacePage() {
                 shadow-sm
               "
             >
-
               لا توجد تخصصات مرتبطة بهذه الكلية حاليًا.
-
             </div>
-
           ) : (
-
             <div
               className="
                 grid
@@ -1106,10 +888,8 @@ export default function FacultySpacePage() {
                 lg:grid-cols-3
               "
             >
-
               {specialties.map(
                 (specialty, index) => (
-
                   <SpecialtyCard
                     key={specialty.id}
                     specialty={specialty}
@@ -1120,112 +900,15 @@ export default function FacultySpacePage() {
                       )
                     }
                   />
-
                 )
               )}
-
             </div>
-
           )}
-
         </section>
 
-
-        {/* ==========================================
-            DISCUSSIONS / POSTS
-        ========================================== */}
-
-        <section
-          id="discussions"
-          className="
-            mt-20
-            scroll-mt-8
-          "
-        >
-
-          <div
-            className="
-              mb-8
-              flex
-              flex-col
-              gap-4
-              md:flex-row
-              md:items-end
-              md:justify-between
-            "
-          >
-
-            <div>
-
-              <div
-                className="
-                  mb-3
-                  inline-flex
-                  items-center
-                  gap-2
-                  font-bold
-                  text-green-700
-                "
-              >
-
-                <MessageSquare size={21} />
-
-                Student Community
-
-              </div>
-
-
-              <h2
-                className="
-                  text-3xl
-                  font-black
-                  text-gray-950
-                  md:text-4xl
-                "
-              >
-                منشورات ونقاشات الطلاب
-              </h2>
-
-
-              <p
-                className="
-                  mt-3
-                  max-w-2xl
-                  leading-7
-                  text-gray-500
-                "
-              >
-                شارك الأفكار والملاحظات والإعلانات
-                وناقش زملاءك داخل المجتمع الأكاديمي.
-              </p>
-
-            </div>
-
-          </div>
-
-
-          <div
-            className="
-              rounded-3xl
-              border
-              border-gray-100
-              bg-white
-              p-4
-              shadow-sm
-              md:p-6
-            "
-          >
-
-            <PostsPage embedded />
-
-          </div>
-
-        </section>
-
-
-        {/* ==========================================
-            BOTTOM CTA
-        ========================================== */}
+        {/* =================================================
+            BOTTOM INFORMATION
+        ================================================= */}
 
         <section
           className="
@@ -1234,15 +917,14 @@ export default function FacultySpacePage() {
             overflow-hidden
             rounded-[2rem]
             bg-gradient-to-l
-            from-green-800
-            to-green-600
+            from-gray-900
+            to-green-800
             p-8
             text-white
             shadow-xl
             md:p-10
           "
         >
-
           <div
             className="
               pointer-events-none
@@ -1257,7 +939,6 @@ export default function FacultySpacePage() {
             "
           />
 
-
           <div
             className="
               relative
@@ -1269,9 +950,7 @@ export default function FacultySpacePage() {
               md:justify-between
             "
           >
-
             <div>
-
               <div
                 className="
                   mb-3
@@ -1280,15 +959,12 @@ export default function FacultySpacePage() {
                   gap-3
                 "
               >
-
-                <Users size={30} />
+                <Building2 size={30} />
 
                 <span className="font-bold">
-                  UniShare Faculty Community
+                  UniShare Faculty
                 </span>
-
               </div>
-
 
               <h3
                 className="
@@ -1297,9 +973,8 @@ export default function FacultySpacePage() {
                   md:text-3xl
                 "
               >
-                كن جزءًا من مجتمع كليتك
+                استكشف المسار الأكاديمي
               </h3>
-
 
               <p
                 className="
@@ -1308,17 +983,17 @@ export default function FacultySpacePage() {
                   text-white/75
                 "
               >
-                شارك المعرفة وتواصل مع الطلبة
-                وناقش أهم المواضيع الأكاديمية.
+                اختر تخصصك للانتقال إلى المستويات
+                والمسار الأكاديمي الخاص به.
               </p>
-
             </div>
-
 
             <button
               onClick={() =>
                 document
-                  .getElementById("discussions")
+                  .getElementById(
+                    "specialties"
+                  )
                   ?.scrollIntoView({
                     behavior: "smooth",
                   })
@@ -1339,30 +1014,20 @@ export default function FacultySpacePage() {
                 hover:bg-green-50
               "
             >
-
-              ابدأ النقاش
+              استكشف التخصصات
 
               <ArrowLeft size={18} />
-
             </button>
-
           </div>
-
         </section>
-
       </main>
-
     </div>
-
   );
 }
 
-
-/*
- * ==========================================
- * STAT CARD
- * ==========================================
- */
+// =====================================================
+// Stat Card
+// =====================================================
 
 function StatCard({
   icon,
@@ -1375,9 +1040,7 @@ function StatCard({
   label: string;
   description: string;
 }) {
-
   return (
-
     <div
       className="
         rounded-2xl
@@ -1389,7 +1052,6 @@ function StatCard({
         md:p-6
       "
     >
-
       <div
         className="
           mb-4
@@ -1406,7 +1068,6 @@ function StatCard({
         {icon}
       </div>
 
-
       <div
         className="
           text-2xl
@@ -1417,7 +1078,6 @@ function StatCard({
       >
         {value}
       </div>
-
 
       <div
         className="
@@ -1431,7 +1091,6 @@ function StatCard({
         {label}
       </div>
 
-
       <div
         className="
           mt-1.5
@@ -1443,18 +1102,13 @@ function StatCard({
       >
         {description}
       </div>
-
     </div>
-
   );
 }
 
-
-/*
- * ==========================================
- * SPACE TAB
- * ==========================================
- */
+// =====================================================
+// Space Tab
+// =====================================================
 
 function SpaceTab({
   icon,
@@ -1467,9 +1121,7 @@ function SpaceTab({
   active?: boolean;
   onClick: () => void;
 }) {
-
   return (
-
     <button
       onClick={onClick}
       className={`
@@ -1492,14 +1144,11 @@ function SpaceTab({
         }
       `}
     >
-
       {icon}
 
       {label}
 
-
       {active && (
-
         <span
           className="
             absolute
@@ -1511,20 +1160,14 @@ function SpaceTab({
             bg-green-700
           "
         />
-
       )}
-
     </button>
-
   );
 }
 
-
-/*
- * ==========================================
- * SPECIALTY CARD
- * ==========================================
- */
+// =====================================================
+// Specialty Card
+// =====================================================
 
 function SpecialtyCard({
   specialty,
@@ -1535,7 +1178,6 @@ function SpecialtyCard({
   index: number;
   onClick: () => void;
 }) {
-
   const accentStyles = [
     {
       background: "bg-blue-50",
@@ -1555,15 +1197,12 @@ function SpecialtyCard({
     },
   ];
 
-
   const style =
     accentStyles[
       index % accentStyles.length
     ];
 
-
   return (
-
     <article
       className="
         group
@@ -1582,7 +1221,6 @@ function SpecialtyCard({
         hover:shadow-xl
       "
     >
-
       {/* Header */}
 
       <div
@@ -1596,7 +1234,6 @@ function SpecialtyCard({
           ${style.background}
         `}
       >
-
         <div
           className="
             absolute
@@ -1609,7 +1246,6 @@ function SpecialtyCard({
           "
         />
 
-
         <div
           className="
             absolute
@@ -1621,7 +1257,6 @@ function SpecialtyCard({
             bg-white/50
           "
         />
-
 
         <div
           className={`
@@ -1641,13 +1276,9 @@ function SpecialtyCard({
             group-hover:scale-105
           `}
         >
-
           <BookOpen size={30} />
-
         </div>
-
       </div>
-
 
       {/* Content */}
 
@@ -1659,7 +1290,6 @@ function SpecialtyCard({
           p-5
         "
       >
-
         <h3
           className="
             line-clamp-2
@@ -1673,7 +1303,6 @@ function SpecialtyCard({
           {specialty.name}
         </h3>
 
-
         <p
           className="
             mt-2
@@ -1682,9 +1311,8 @@ function SpecialtyCard({
             text-gray-500
           "
         >
-          تخصص أكاديمي ضمن {facultyNameFallback()}
+          تخصص أكاديمي ضمن الكلية
         </p>
-
 
         <button
           onClick={onClick}
@@ -1705,26 +1333,11 @@ function SpecialtyCard({
             active:scale-[0.98]
           "
         >
-
           استكشف التخصص
 
           <ArrowLeft size={18} />
-
         </button>
-
       </div>
-
     </article>
-
   );
-}
-
-
-/*
- * Small helper to keep the card independent
- * from unnecessary duplicated data.
- */
-
-function facultyNameFallback() {
-  return "الكلية";
 }

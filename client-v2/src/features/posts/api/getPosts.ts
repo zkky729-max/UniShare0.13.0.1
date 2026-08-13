@@ -5,6 +5,8 @@ import type { FeedFilter } from "../types/feed";
 
 interface GetPostsOptions {
   semesterId?: string;
+  universityId?: string;
+  limit?: number;
 }
 
 interface ProfileRow {
@@ -47,7 +49,10 @@ export async function getPosts(
   } | null = null;
 
   if (user) {
-    const { data: profile } = await supabase
+    const {
+      data: profile,
+      error: profileError,
+    } = await supabase
       .from("profiles")
       .select(`
         faculty_id,
@@ -56,7 +61,14 @@ export async function getPosts(
         module_id
       `)
       .eq("user_id", user.id)
-      .single();
+      .maybeSingle();
+
+    if (profileError) {
+      console.error(
+        "GET POSTS PROFILE ERROR:",
+        profileError
+      );
+    }
 
     currentProfile = profile ?? null;
   }
@@ -73,13 +85,37 @@ export async function getPosts(
     });
 
   // =====================================================
-  // Semester Space
+  // Semester Filter
   // =====================================================
 
   if (options?.semesterId) {
     query = query.eq(
       "semester_id",
       options.semesterId
+    );
+  }
+
+  // =====================================================
+  // University Filter
+  // =====================================================
+
+  if (options?.universityId) {
+    query = query.eq(
+      "university_id",
+      options.universityId
+    );
+  }
+
+  // =====================================================
+  // Limit
+  // =====================================================
+
+  if (
+    options?.limit &&
+    options.limit > 0
+  ) {
+    query = query.limit(
+      options.limit
     );
   }
 
@@ -101,7 +137,10 @@ export async function getPosts(
     throw error;
   }
 
-  if (!rawPosts || rawPosts.length === 0) {
+  if (
+    !rawPosts ||
+    rawPosts.length === 0
+  ) {
     return [];
   }
 
@@ -111,36 +150,47 @@ export async function getPosts(
 
   let posts = rawPosts;
 
+  // =====================================================
   // Faculty Feed
+  // =====================================================
+
   if (filter === "faculty") {
     posts = rawPosts.filter(
       (post) =>
-        post.audience_type === "public" ||
+        post.audience_type ===
+          "public" ||
         (
-          post.audience_type === "faculty" &&
+          post.audience_type ===
+            "faculty" &&
           post.faculty_id ===
             currentProfile?.faculty_id
         )
     );
   }
 
+  // =====================================================
   // Specialty Feed
+  // =====================================================
+
   if (filter === "specialty") {
     posts = rawPosts.filter(
       (post) =>
         // Public
-        post.audience_type === "public" ||
+        post.audience_type ===
+          "public" ||
 
         // Faculty
         (
-          post.audience_type === "faculty" &&
+          post.audience_type ===
+            "faculty" &&
           post.faculty_id ===
             currentProfile?.faculty_id
         ) ||
 
         // Specialty
         (
-          post.audience_type === "specialty" &&
+          post.audience_type ===
+            "specialty" &&
           post.specialty_id ===
             currentProfile?.specialty_id
         )
@@ -322,7 +372,7 @@ export async function getPosts(
   // =====================================================
 
   return posts.map(
-    (post) => {
+    (post): Post => {
       const profile =
         profilesMap.get(
           post.user_id
@@ -385,27 +435,27 @@ export async function getPosts(
 
         universityId:
           post.university_id ??
-          undefined,
+          null,
 
         facultyId:
           post.faculty_id ??
-          undefined,
+          null,
 
         specialtyId:
           post.specialty_id ??
-          undefined,
+          null,
 
         levelId:
           post.level_id ??
-          undefined,
+          null,
 
         semesterId:
           post.semester_id ??
-          undefined,
+          null,
 
         moduleId:
           post.module_id ??
-          undefined,
+          null,
 
         // =================================================
         // Engagement

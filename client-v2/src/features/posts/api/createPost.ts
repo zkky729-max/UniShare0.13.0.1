@@ -34,10 +34,13 @@ export async function createPost({
   const cleanContent = content.trim();
 
   if (!cleanContent) {
-    throw new Error("محتوى المنشور مطلوب.");
+    throw new Error(
+      "محتوى المنشور مطلوب."
+    );
   }
 
-  // المنشورات الأكاديمية يجب أن ترتبط بسداسي
+  // المنشورات الأكاديمية الحالية
+  // يجب أن ترتبط بسداسي.
   if (
     audienceType === "academic" &&
     !semesterId
@@ -86,8 +89,11 @@ export async function createPost({
       level_id,
       module_id
     `)
-    .eq("user_id", user.id)
-    .single();
+    .eq(
+      "user_id",
+      user.id
+    )
+    .maybeSingle();
 
   if (profileError) {
     console.error(
@@ -96,6 +102,48 @@ export async function createPost({
     );
 
     throw profileError;
+  }
+
+  if (!profile) {
+    throw new Error(
+      "لم يتم العثور على الملف الشخصي."
+    );
+  }
+
+  // =====================================================
+  // Current University
+  // =====================================================
+
+  let universityId:
+    string | null = null;
+
+  if (profile.faculty_id) {
+    const {
+      data: faculty,
+      error: facultyError,
+    } = await supabase
+      .from("faculties")
+      .select(
+        "university_id"
+      )
+      .eq(
+        "id",
+        profile.faculty_id
+      )
+      .maybeSingle();
+
+    if (facultyError) {
+      console.error(
+        "FACULTY ERROR:",
+        facultyError
+      );
+
+      throw facultyError;
+    }
+
+    universityId =
+      faculty?.university_id ??
+      null;
   }
 
   // =====================================================
@@ -108,7 +156,10 @@ export async function createPost({
     const safeName =
       image.name
         .replace(/\s+/g, "-")
-        .replace(/[^a-zA-Z0-9._-]/g, "");
+        .replace(
+          /[^a-zA-Z0-9._-]/g,
+          ""
+        );
 
     const imageName =
       `${user.id}/${Date.now()}-${safeName}`;
@@ -151,15 +202,20 @@ export async function createPost({
   // Upload PDF
   // =====================================================
 
-  let pdfUrl: string | null = null;
+  let pdfUrl:
+    string | null = null;
 
-  let pdfName: string | null = null;
+  let pdfName:
+    string | null = null;
 
   if (pdf) {
     const safePdfName =
       pdf.name
         .replace(/\s+/g, "-")
-        .replace(/[^a-zA-Z0-9._-]/g, "");
+        .replace(
+          /[^a-zA-Z0-9._-]/g,
+          ""
+        );
 
     const storagePdfName =
       `${user.id}/${Date.now()}-${safePdfName}`;
@@ -196,21 +252,13 @@ export async function createPost({
     pdfUrl =
       publicPdfData.publicUrl;
 
-    pdfName = pdf.name;
+    pdfName =
+      pdf.name;
   }
 
   // =====================================================
   // Academic Context
   // =====================================================
-
-  // audience_type في قاعدة البيانات الحالية:
-  //
-  // public
-  // academic
-  //
-  // لذلك لا نستخدم:
-  // faculty / specialty / level / semester / module
-  // كقيم لـ audience_type.
 
   const isAcademic =
     audienceType === "academic";
@@ -219,52 +267,110 @@ export async function createPost({
   // Insert Post
   // =====================================================
 
-  const { data, error } =
-    await supabase
-      .from("posts")
-      .insert({
-        user_id: user.id,
+  const {
+    data,
+    error,
+  } = await supabase
+    .from("posts")
+    .insert({
+      // ================================================
+      // Owner
+      // ================================================
 
-        content: cleanContent,
+      user_id:
+        user.id,
 
-        images_urls: imageUrls,
+      // ================================================
+      // Content
+      // ================================================
 
-        pdf_url: pdfUrl,
+      content:
+        cleanContent,
 
-        pdf_name: pdfName,
+      // ================================================
+      // Media
+      // ================================================
 
-        audience_type:
-          audienceType,
+      images_urls:
+        imageUrls,
 
-        academic_type:
-          academicType,
+      pdf_url:
+        pdfUrl,
 
-        // السياق الأكاديمي الحالي
-        faculty_id:
-          isAcademic
-            ? profile?.faculty_id ?? null
-            : null,
+      pdf_name:
+        pdfName,
 
-        specialty_id:
-          isAcademic
-            ? profile?.specialty_id ?? null
-            : null,
+      // ================================================
+      // Audience
+      // ================================================
 
-        level_id:
-          isAcademic
-            ? profile?.level_id ?? null
-            : null,
+      audience_type:
+        audienceType,
 
-        semester_id:
-          isAcademic
-            ? semesterId
-            : null,
+      academic_type:
+        academicType,
 
-        module_id:
-          null,
-      })
-      .select("*")
-      .single();
+      // ================================================
+      // University
+      //
+      // الجامعة تؤخذ تلقائيًا من كلية المستخدم.
+      // لا يحتاج المستخدم لاختيارها يدويًا.
+      // ================================================
+
+      university_id:
+        universityId,
+
+      // ================================================
+      // Faculty
+      // ================================================
+
+      faculty_id:
+        isAcademic
+          ? profile.faculty_id ??
+            null
+          : null,
+
+      // ================================================
+      // Specialty
+      // ================================================
+
+      specialty_id:
+        isAcademic
+          ? profile.specialty_id ??
+            null
+          : null,
+
+      // ================================================
+      // Level
+      // ================================================
+
+      level_id:
+        isAcademic
+          ? profile.level_id ??
+            null
+          : null,
+
+      // ================================================
+      // Semester
+      // ================================================
+
+      semester_id:
+        isAcademic
+          ? semesterId
+          : null,
+
+      // ================================================
+      // Module
+      // ================================================
+
+      module_id:
+        isAcademic
+          ? profile.module_id ??
+            null
+          : null,
+    })
+    .select("*")
+    .single();
 
   if (error) {
     console.error(
@@ -276,7 +382,7 @@ export async function createPost({
   }
 
   console.log(
-    "ACADEMIC POST CREATED:",
+    "POST CREATED:",
     data
   );
 
