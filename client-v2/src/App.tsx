@@ -29,6 +29,9 @@ import CreateAvatar from "./features/avatar/pages/CreateAvatar";
 import PostsPage from "./features/posts/pages/PostsPage";
 import { FeedProvider } from "./features/posts/context/FeedContext";
 
+// Gamification
+import GamificationPage from "./features/gamification/pages/GamificationPage";
+
 // Countries
 import CountriesPage from "./features/countries/pages/CountriesPage";
 import CountryDetailsPage from "./features/countries/pages/CountryDetailsPage";
@@ -54,7 +57,6 @@ export default function App() {
     <BrowserRouter>
       <FeedProvider>
         <Routes>
-
           {/* =====================================================
               PUBLIC
           ===================================================== */}
@@ -84,7 +86,6 @@ export default function App() {
             element={<CreateAvatar />}
           />
 
-
           {/* =====================================================
               ADMIN
           ===================================================== */}
@@ -94,7 +95,6 @@ export default function App() {
             element={<AdminRoutes />}
           />
 
-
           {/* =====================================================
               PROTECTED AREA
           ===================================================== */}
@@ -102,19 +102,14 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<DashboardLayout />}>
 
-              {/* =================================================
-                  DASHBOARD
-              ================================================= */}
+              {/* Dashboard */}
 
               <Route
                 path="/dashboard"
                 element={<Dashboard />}
               />
 
-
-              {/* =================================================
-                  PROFILE
-              ================================================= */}
+              {/* Profile */}
 
               <Route
                 path="/profile"
@@ -126,20 +121,23 @@ export default function App() {
                 element={<EditProfile />}
               />
 
-
               {/* =================================================
-                  GLOBAL POSTS
+                  GEMS / GAMIFICATION
               ================================================= */}
+
+              <Route
+                path="/gems"
+                element={<GamificationPage />}
+              />
+
+              {/* Posts */}
 
               <Route
                 path="/posts"
                 element={<PostsPage />}
               />
 
-
-              {/* =================================================
-                  COUNTRIES
-              ================================================= */}
+              {/* Countries */}
 
               <Route
                 path="/countries"
@@ -151,10 +149,7 @@ export default function App() {
                 element={<CountryDetailsPage />}
               />
 
-
-              {/* =================================================
-                  UNIVERSITIES
-              ================================================= */}
+              {/* Universities */}
 
               <Route
                 path="/universities"
@@ -166,77 +161,49 @@ export default function App() {
                 element={<UniversityDetailsPage />}
               />
 
-
-              {/* =================================================
-                  FACULTIES
-              ================================================= */}
+              {/* Faculties */}
 
               <Route
                 path="/faculties"
                 element={<Faculties />}
               />
 
-
-              {/* =================================================
-                  FACULTY SPACE
-              ================================================= */}
+              {/* Faculty Space */}
 
               <Route
                 path="/faculties/:id/specialties"
                 element={<FacultySpacePage />}
               />
 
-
-              {/* =================================================
-                  SPECIALTY → LEVELS
-              ================================================= */}
+              {/* Specialty → Levels */}
 
               <Route
                 path="/specialties/:id/levels"
                 element={<LevelsPage />}
               />
 
-
-              {/* =================================================
-                  LEVEL → SEMESTERS
-              ================================================= */}
+              {/* Level → Semesters */}
 
               <Route
                 path="/levels/:levelId/semesters"
                 element={<Semesters />}
               />
 
-
-              {/* =================================================
-                  SEMESTER SPACE
-                  
-                  عند اختيار السداسي:
-                  /semesters/:semesterId
-
-                  هذه هي الصفحة الرئيسية للسداسي.
-              ================================================= */}
+              {/* Semester Space */}
 
               <Route
                 path="/semesters/:semesterId"
                 element={<SemesterSpacePage />}
               />
 
-
-              {/* =================================================
-                  SEMESTER → MODULES
-                  
-                  مسار منفصل لعرض الوحدات فقط.
-              ================================================= */}
+              {/* Semester → Modules */}
 
               <Route
                 path="/semesters/:semesterId/modules"
                 element={<Modules />}
               />
 
-
-              {/* =================================================
-                  MODULE → SUBJECTS
-              ================================================= */}
+              {/* Module → Subjects */}
 
               <Route
                 path="/modules/:moduleId/subjects"
@@ -245,7 +212,6 @@ export default function App() {
 
             </Route>
           </Route>
-
 
           {/* =====================================================
               FALLBACK

@@ -1,14 +1,55 @@
+// =====================================================
+// Post Audience
+// =====================================================
+
 export type AudienceType =
   | "public"
   | "academic"
   | "faculty"
   | "specialty";
 
+// =====================================================
+// Academic Post Type
+// =====================================================
+
 export type AcademicPostType =
   | "lesson"
   | "summary"
   | "exam"
   | "question";
+
+// =====================================================
+// Create Post Input
+// =====================================================
+
+export interface CreatePostInput {
+  content: string;
+
+  image?: File | null;
+
+  pdf?: File | null;
+
+  // Required when creating a post
+  audienceType: AudienceType;
+
+  academicType?: AcademicPostType | null;
+
+  universityId?: string | null;
+
+  facultyId?: string | null;
+
+  specialtyId?: string | null;
+
+  levelId?: string | null;
+
+  semesterId?: string | null;
+
+  moduleId?: string | null;
+}
+
+// =====================================================
+// Post
+// =====================================================
 
 export interface Post {
   id: string;
@@ -17,6 +58,7 @@ export interface Post {
     id: string;
     name: string;
     avatar?: string;
+    role?: string;
   };
 
   content: string;
@@ -27,9 +69,9 @@ export interface Post {
 
   pdf?: string;
 
-  // =========================
+  // ===================================================
   // Academic Community
-  // =========================
+  // ===================================================
 
   audienceType?: AudienceType;
 
@@ -47,9 +89,9 @@ export interface Post {
 
   moduleId?: string | null;
 
-  // =========================
+  // ===================================================
   // Engagement
-  // =========================
+  // ===================================================
 
   likes: number;
 

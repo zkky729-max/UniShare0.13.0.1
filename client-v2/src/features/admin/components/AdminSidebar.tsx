@@ -16,6 +16,7 @@ import {
   ChevronLeft,
 } from "lucide-react";
 
+import type { LucideIcon } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 interface AdminSidebarProps {
@@ -23,7 +24,19 @@ interface AdminSidebarProps {
   onClose?: () => void;
 }
 
-const navigation = [
+interface NavigationItem {
+  label: string;
+  path: string;
+  icon: LucideIcon;
+  end?: boolean;
+}
+
+interface NavigationSection {
+  title: string;
+  items: NavigationItem[];
+}
+
+const navigation: NavigationSection[] = [
   {
     title: "الرئيسية",
     items: [
@@ -196,7 +209,7 @@ export default function AdminSidebar({
                     <NavLink
                       key={item.path}
                       to={item.path}
-                      end={item.end}
+                      end={item.end ?? false}
                       onClick={onClose}
                       className={({ isActive }) =>
                         `

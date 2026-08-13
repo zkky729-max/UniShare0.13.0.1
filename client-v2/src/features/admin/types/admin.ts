@@ -4,6 +4,16 @@ export type UserRole =
   | "professor"
   | "admin";
 
+export type UserRoleFilter =
+  | "all"
+  | UserRole;
+
+export type UserSort =
+  | "name"
+  | "role"
+  | "newest"
+  | "oldest";
+
 export interface AdminUser {
   id?: string;
 
@@ -11,7 +21,7 @@ export interface AdminUser {
 
   full_name: string | null;
 
-  email: string | null;
+  email?: string | null;
 
   username?: string | null;
 

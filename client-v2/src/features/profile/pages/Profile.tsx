@@ -6,7 +6,6 @@ import {
   Calendar,
   Edit3,
   GraduationCap,
-  Mail,
   PenLine,
   User,
   UserRound,
@@ -124,6 +123,8 @@ export default function Profile() {
             facultyData?.name ?? ""
           );
         }
+      } else {
+        setFaculty("");
       }
 
       // ===============================================
@@ -145,6 +146,8 @@ export default function Profile() {
             specialtyData?.name ?? ""
           );
         }
+      } else {
+        setSpecialty("");
       }
 
       // ===============================================
@@ -208,16 +211,50 @@ export default function Profile() {
               post.image_url ??
               undefined,
 
+            images_urls:
+              post.images_urls ??
+              undefined,
+
             pdf:
               post.pdf_url ??
               undefined,
 
+            audienceType:
+              post.audience_type ??
+              undefined,
+
+            academicType:
+              post.academic_type ??
+              null,
+
+            universityId:
+              post.university_id ??
+              null,
+
+            facultyId:
+              post.faculty_id ??
+              null,
+
+            specialtyId:
+              post.specialty_id ??
+              null,
+
+            levelId:
+              post.level_id ??
+              null,
+
+            semesterId:
+              post.semester_id ??
+              null,
+
+            moduleId:
+              post.module_id ??
+              null,
+
             createdAt:
               new Date(
                 post.created_at
-              ).toLocaleString(
-                "ar-DZ"
-              ),
+              ).toLocaleString("ar-DZ"),
 
             likes: 0,
 
@@ -225,17 +262,9 @@ export default function Profile() {
 
             shares: 0,
 
-            // =========================================
-            // Required Post properties
-            // =========================================
-
             likedByMe: false,
 
             isOwner: true,
-
-            // =========================================
-            // Author
-            // =========================================
 
             author: {
               id: user.id,
@@ -247,8 +276,6 @@ export default function Profile() {
               avatar:
                 data.avatar_url ??
                 undefined,
-
-              role: "Student",
             },
           })
         );
@@ -279,11 +306,12 @@ export default function Profile() {
 
             <div className="p-6">
 
-              <div className="h-28 w-28 -mt-20 rounded-full border-4 border-white bg-gray-200 animate-pulse" />
+              <div className="-mt-20 h-28 w-28 animate-pulse rounded-full border-4 border-white bg-gray-200" />
 
               <div className="mt-5 space-y-3">
-                <div className="h-7 w-56 rounded-lg bg-gray-200 animate-pulse" />
-                <div className="h-4 w-40 rounded bg-gray-200 animate-pulse" />
+                <div className="h-7 w-56 animate-pulse rounded-lg bg-gray-200" />
+
+                <div className="h-4 w-40 animate-pulse rounded bg-gray-200" />
               </div>
 
             </div>
@@ -377,7 +405,6 @@ export default function Profile() {
 
           </div>
 
-
           {/* Profile Identity */}
 
           <div className="relative px-5 pb-6 sm:px-8">
@@ -431,7 +458,6 @@ export default function Profile() {
 
                 </div>
 
-
                 <div className="pb-1">
 
                   <h1 className="
@@ -453,7 +479,6 @@ export default function Profile() {
                 </div>
 
               </div>
-
 
               {/* Edit Button */}
 
@@ -488,7 +513,6 @@ export default function Profile() {
 
             </div>
 
-
             {/* Bio */}
 
             <div className="mt-7 max-w-3xl">
@@ -503,7 +527,6 @@ export default function Profile() {
           </div>
 
         </section>
-
 
         {/* =================================================
             STATS
@@ -533,7 +556,6 @@ export default function Profile() {
 
         </section>
 
-
         {/* =================================================
             INFORMATION
         ================================================= */}
@@ -562,7 +584,6 @@ export default function Profile() {
 
             </div>
 
-
             <div className="space-y-3">
 
               <InfoRow
@@ -586,7 +607,6 @@ export default function Profile() {
 
           </div>
 
-
           {/* Personal Information */}
 
           <div className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm">
@@ -608,7 +628,6 @@ export default function Profile() {
               </div>
 
             </div>
-
 
             <div className="grid gap-3 sm:grid-cols-2">
 
@@ -638,7 +657,6 @@ export default function Profile() {
 
         </section>
 
-
         {/* =================================================
             POSTS
         ================================================= */}
@@ -664,7 +682,6 @@ export default function Profile() {
 
             </div>
 
-
             <div className="
               inline-flex
               w-fit
@@ -685,7 +702,6 @@ export default function Profile() {
             </div>
 
           </div>
-
 
           {posts.length === 0 ? (
 
@@ -742,7 +758,6 @@ export default function Profile() {
 
         </section>
 
-
         {/* =================================================
             FOOTER CTA
         ================================================= */}
@@ -780,7 +795,6 @@ export default function Profile() {
 
             </div>
 
-
             <button
               onClick={() =>
                 navigate("/profile/edit")
@@ -814,7 +828,6 @@ export default function Profile() {
     </div>
   );
 }
-
 
 // =====================================================
 // Profile Stat
@@ -862,7 +875,6 @@ function ProfileStat({
 
       </div>
 
-
       <div
         className={`
           mt-4
@@ -878,7 +890,6 @@ function ProfileStat({
         {value}
       </div>
 
-
       <p className="mt-1 text-sm font-medium text-gray-500">
         {label}
       </p>
@@ -886,7 +897,6 @@ function ProfileStat({
     </div>
   );
 }
-
 
 // =====================================================
 // Info Row
@@ -927,7 +937,6 @@ function InfoRow({
       ">
         {icon}
       </div>
-
 
       <div className="min-w-0">
 

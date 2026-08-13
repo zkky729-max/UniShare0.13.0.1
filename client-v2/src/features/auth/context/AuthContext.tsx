@@ -13,31 +13,22 @@ import type { UserRole } from "../../../types/roles";
 
 export interface Profile {
   id: string;
-
   user_id: string;
 
   full_name: string | null;
-
   username: string | null;
 
   avatar_url: string | null;
-
   avatar_id: string | null;
-
   avatar_type: string | null;
 
   bio: string | null;
-
   age: number | null;
 
   faculty_id: string | null;
-
   specialty_id: string | null;
-
   level_id: string | null;
-
   semester_id: string | null;
-
   module_id: string | null;
 
   role: UserRole;
@@ -47,13 +38,11 @@ export interface Profile {
 
 interface AuthContextType {
   user: User | null;
-
   profile: Profile | null;
 
   loading: boolean;
 
   signOut: () => Promise<void>;
-
   reloadProfile: () => Promise<void>;
 }
 
@@ -76,6 +65,10 @@ export function AuthProvider({
   const [loading, setLoading] =
     useState(true);
 
+  // =====================================================
+  // تحميل Profile
+  // =====================================================
+
   async function loadProfile(userId: string) {
     const {
       data,
@@ -92,6 +85,7 @@ export function AuthProvider({
         error.message
       );
 
+      // إذا انتهت صلاحية الجلسة
       if (
         error.message.includes(
           "JWT expired"
@@ -107,35 +101,89 @@ export function AuthProvider({
       return;
     }
 
-    setProfile(data as Profile);
+    setProfile(
+      data as Profile | null
+    );
   }
 
+  // =====================================================
+  // إعادة تحميل Profile
+  // =====================================================
+
   async function reloadProfile() {
-    if (!user) return;
+    if (!user) {
+      return;
+    }
 
     await loadProfile(user.id);
   }
 
+  // =====================================================
+  // Auth initialization
+  // =====================================================
+
   useEffect(() => {
+    let mounted = true;
+
     async function initAuth() {
-      const {
-        data: { session },
-      } =
-        await supabase.auth.getSession();
+      try {
+        const {
+          data: { session },
+          error,
+        } = await supabase.auth.getSession();
 
-      const currentUser =
-        session?.user ?? null;
+        if (error) {
+          console.error(
+            "Auth session error:",
+            error.message
+          );
 
-      setUser(currentUser);
+          if (mounted) {
+            setUser(null);
+            setProfile(null);
+          }
 
-      if (currentUser) {
-        await loadProfile(currentUser.id);
+          return;
+        }
+
+        if (!mounted) {
+          return;
+        }
+
+        const currentUser =
+          session?.user ?? null;
+
+        setUser(currentUser);
+
+        if (currentUser) {
+          await loadProfile(
+            currentUser.id
+          );
+        } else {
+          setProfile(null);
+        }
+      } catch (error) {
+        console.error(
+          "Auth initialization error:",
+          error
+        );
+
+        if (mounted) {
+          setUser(null);
+          setProfile(null);
+        }
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
       }
-
-      setLoading(false);
     }
 
-    initAuth();
+    void initAuth();
+
+    // ===================================================
+    // مراقبة تغييرات Auth
+    // ===================================================
 
     const {
       data: {
@@ -147,6 +195,10 @@ export function AuthProvider({
           _event,
           session
         ) => {
+          if (!mounted) {
+            return;
+          }
+
           const currentUser =
             session?.user ?? null;
 
@@ -160,22 +212,45 @@ export function AuthProvider({
             setProfile(null);
           }
 
-          setLoading(false);
+          if (mounted) {
+            setLoading(false);
+          }
         }
       );
 
     return () => {
+      mounted = false;
       subscription.unsubscribe();
     };
   }, []);
 
+  // =====================================================
+  // تسجيل الخروج
+  // =====================================================
+
   async function signOut() {
-    await supabase.auth.signOut();
+    const {
+      error,
+    } = await supabase.auth.signOut();
+
+    if (error) {
+      console.error(
+        "Sign out error:",
+        error.message
+      );
+
+      throw new Error(
+        error.message
+      );
+    }
 
     setUser(null);
-
     setProfile(null);
   }
+
+  // =====================================================
+  // Provider
+  // =====================================================
 
   return (
     <AuthContext.Provider
@@ -191,6 +266,10 @@ export function AuthProvider({
     </AuthContext.Provider>
   );
 }
+
+// =======================================================
+// useAuth
+// =======================================================
 
 export function useAuth() {
   const context =
