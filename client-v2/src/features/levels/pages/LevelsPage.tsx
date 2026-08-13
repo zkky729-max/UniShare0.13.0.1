@@ -19,10 +19,11 @@ interface Level {
   specialty_id: string;
 }
 
-interface SemesterOption {
+interface Semester {
   id: string;
   name: string;
-  semesterNumber: number;
+  semester_number: number | null;
+  level_id: string;
 }
 
 export default function LevelsPage() {
@@ -33,22 +34,23 @@ export default function LevelsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // المستوى المحدد لفتح نافذة السداسيات
   const [selectedLevel, setSelectedLevel] =
     useState<Level | null>(null);
 
-  const semesters: SemesterOption[] = [
-    {
-      id: "semester-1",
-      name: "السداسي الأول",
-      semesterNumber: 1,
-    },
-    {
-      id: "semester-2",
-      name: "السداسي الثاني",
-      semesterNumber: 2,
-    },
-  ];
+  const [semesters, setSemesters] =
+    useState<Semester[]>([]);
+
+  const [loadingSemesters, setLoadingSemesters] =
+    useState(false);
+
+  const [semesterError, setSemesterError] =
+    useState("");
+
+  /*
+   * ==========================================
+   * LOAD LEVELS
+   * ==========================================
+   */
 
   useEffect(() => {
     async function loadLevels() {
@@ -72,7 +74,7 @@ export default function LevelsPage() {
           throw error;
         }
 
-        setLevels(data || []);
+        setLevels(data ?? []);
       } catch (err: any) {
         console.error("Levels page error:", err);
 
@@ -90,7 +92,76 @@ export default function LevelsPage() {
 
   /*
    * ==========================================
-   * LOADING
+   * LOAD SEMESTERS FOR SELECTED LEVEL
+   * ==========================================
+   */
+
+  async function loadSemesters(levelId: string) {
+    try {
+      setLoadingSemesters(true);
+      setSemesterError("");
+      setSemesters([]);
+
+      console.log(
+        "SEMESTERS FOR LEVEL:",
+        levelId
+      );
+
+      const { data, error } = await supabase
+        .from("semesters")
+        .select(
+          "id,name,semester_number,level_id"
+        )
+        .eq("level_id", levelId)
+        .order("semester_number", {
+          ascending: true,
+          nullsFirst: false,
+        });
+
+      if (error) {
+        console.error(
+          "SEMESTERS ERROR:",
+          error
+        );
+
+        throw error;
+      }
+
+      console.log(
+        "SEMESTERS RESULT:",
+        data
+      );
+
+      setSemesters(data ?? []);
+    } catch (err: any) {
+      console.error(
+        "LOAD SEMESTERS ERROR:",
+        err
+      );
+
+      setSemesterError(
+        err?.message ||
+          "تعذر تحميل السداسيات"
+      );
+    } finally {
+      setLoadingSemesters(false);
+    }
+  }
+
+  /*
+   * ==========================================
+   * SELECT LEVEL
+   * ==========================================
+   */
+
+  function handleLevelClick(level: Level) {
+    setSelectedLevel(level);
+    loadSemesters(level.id);
+  }
+
+  /*
+   * ==========================================
+   * LOADING LEVELS
    * ==========================================
    */
 
@@ -153,16 +224,14 @@ export default function LevelsPage() {
 
   /*
    * ==========================================
-   * MAIN PAGE
+   * MAIN
    * ==========================================
    */
 
   return (
     <div className="min-h-screen bg-gray-50">
 
-      {/* ==========================================
-          HEADER
-      ========================================== */}
+      {/* HEADER */}
 
       <section className="relative overflow-hidden bg-gradient-to-br from-gray-950 via-gray-900 to-green-950">
 
@@ -194,8 +263,7 @@ export default function LevelsPage() {
               </h1>
 
               <p className="mt-4 max-w-2xl leading-8 text-white/70">
-                اختر المستوى الأكاديمي للوصول إلى السداسيات
-                والوحدات والمواد الدراسية المرتبطة به.
+                اختر المستوى الأكاديمي للوصول إلى السداسيات والوحدات والمواد الدراسية المرتبطة به.
               </p>
 
             </div>
@@ -205,33 +273,28 @@ export default function LevelsPage() {
             </div>
 
           </div>
+
         </div>
       </section>
 
-      {/* ==========================================
-          CONTENT
-      ========================================== */}
+      {/* CONTENT */}
 
       <main className="mx-auto max-w-7xl px-5 py-12 lg:px-8">
 
-        <div className="mb-8 flex items-end justify-between gap-4">
+        <div className="mb-8">
 
-          <div>
-
-            <div className="mb-2 flex items-center gap-2 font-bold text-green-700">
-              <BookOpen size={20} />
-              Academic Structure
-            </div>
-
-            <h2 className="text-3xl font-black text-gray-950">
-              اختر المستوى
-            </h2>
-
-            <p className="mt-2 text-gray-500">
-              {levels.length} مستويات متاحة
-            </p>
-
+          <div className="mb-2 flex items-center gap-2 font-bold text-green-700">
+            <BookOpen size={20} />
+            Academic Structure
           </div>
+
+          <h2 className="text-3xl font-black text-gray-950">
+            اختر المستوى
+          </h2>
+
+          <p className="mt-2 text-gray-500">
+            {levels.length} مستويات متاحة
+          </p>
 
         </div>
 
@@ -261,7 +324,9 @@ export default function LevelsPage() {
 
               <button
                 key={level.id}
-                onClick={() => setSelectedLevel(level)}
+                onClick={() =>
+                  handleLevelClick(level)
+                }
                 className="group rounded-3xl border border-gray-100 bg-white p-6 text-right shadow-sm transition duration-300 hover:-translate-y-1 hover:border-green-100 hover:shadow-xl"
               >
 
@@ -290,8 +355,7 @@ export default function LevelsPage() {
                 </h3>
 
                 <p className="mt-2 text-sm leading-6 text-gray-500">
-                  اختر المستوى للوصول إلى السداسيات
-                  والوحدات والمواد الدراسية.
+                  اختر المستوى للوصول إلى السداسيات والوحدات والمواد الدراسية.
                 </p>
 
                 <div className="mt-6 flex items-center justify-between border-t border-gray-100 pt-4">
@@ -317,30 +381,34 @@ export default function LevelsPage() {
 
       </main>
 
-      {/* ==========================================
-          SEMESTER MODAL
-      ========================================== */}
+      {/* SEMESTER MODAL */}
 
       {selectedLevel && (
 
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-gray-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-6"
-          onClick={() => setSelectedLevel(null)}
+          onClick={() =>
+            setSelectedLevel(null)
+          }
         >
 
           <div
             className="relative w-full max-w-2xl overflow-hidden rounded-t-[2rem] bg-white shadow-2xl sm:rounded-[2rem]"
-            onClick={(event) => event.stopPropagation()}
+            onClick={(event) =>
+              event.stopPropagation()
+            }
           >
 
-            {/* Modal Header */}
+            {/* MODAL HEADER */}
 
             <div className="relative overflow-hidden bg-gradient-to-br from-gray-950 via-gray-900 to-green-950 px-6 py-7 text-white sm:px-8">
 
               <div className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-green-500/20 blur-3xl" />
 
               <button
-                onClick={() => setSelectedLevel(null)}
+                onClick={() =>
+                  setSelectedLevel(null)
+                }
                 className="absolute left-5 top-5 flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20"
                 aria-label="إغلاق"
               >
@@ -359,92 +427,187 @@ export default function LevelsPage() {
                 </h2>
 
                 <p className="mt-3 max-w-lg text-sm leading-6 text-white/70">
-                  اختر السداسي الذي تريد استكشاف مواده
-                  ووحداته الدراسية.
+                  اختر السداسي الموجود فعليًا لهذا المستوى.
                 </p>
 
               </div>
 
             </div>
 
-            {/* Modal Content */}
+            {/* MODAL CONTENT */}
 
             <div className="p-6 sm:p-8">
 
               <div className="mb-5">
 
                 <div className="flex items-center gap-2 text-green-700">
+
                   <CalendarDays size={20} />
 
                   <h3 className="text-lg font-black text-gray-900">
-                    اختر السداسي
+                    السداسيات المتاحة
                   </h3>
+
                 </div>
 
                 <p className="mt-1 text-sm text-gray-500">
-                  اختر أحد السداسيين للمتابعة.
+                  يتم عرض السداسيات الموجودة في قاعدة البيانات فقط.
                 </p>
 
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              {/* LOADING */}
 
-                {semesters.map((semester) => (
+              {loadingSemesters && (
 
-                  <button
-                    key={semester.id}
-                    onClick={() =>
-                      navigate(
-                        `/semesters/${semester.id}/modules`
-                      )
-                    }
-                    className="group rounded-2xl border border-gray-200 bg-gray-50 p-5 text-right transition duration-300 hover:-translate-y-1 hover:border-green-200 hover:bg-green-50 hover:shadow-lg"
-                  >
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-gray-100 bg-gray-50 p-10">
 
-                    <div className="flex items-center justify-between">
+                  <Loader2
+                    size={30}
+                    className="animate-spin text-green-700"
+                  />
 
-                      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-green-700 shadow-sm transition group-hover:bg-green-600 group-hover:text-white">
+                  <p className="mt-4 text-sm font-semibold text-gray-500">
+                    جاري تحميل السداسيات...
+                  </p>
 
-                        <BookOpen size={25} />
+                </div>
 
-                      </div>
+              )}
 
-                      <span className="rounded-full bg-white px-3 py-1 text-xs font-black text-gray-400 shadow-sm">
-                        S{semester.semesterNumber}
-                      </span>
+              {/* ERROR */}
 
-                    </div>
+              {!loadingSemesters &&
+                semesterError && (
 
-                    <h4 className="mt-5 text-lg font-black text-gray-900 group-hover:text-green-700">
-                      {semester.name}
-                    </h4>
+                  <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center">
 
-                    <p className="mt-2 text-sm leading-6 text-gray-500">
-                      استكشف الوحدات والمواد الدراسية
-                      لهذا السداسي.
+                    <Info
+                      size={28}
+                      className="mx-auto text-red-600"
+                    />
+
+                    <p className="mt-3 text-sm font-semibold text-red-600">
+                      {semesterError}
                     </p>
 
-                    <div className="mt-5 flex items-center justify-between border-t border-gray-200 pt-4">
+                  </div>
 
-                      <span className="text-sm font-bold text-green-700">
-                        فتح السداسي
-                      </span>
+                )}
 
-                      <ChevronLeft
-                        size={19}
-                        className="text-green-700 transition group-hover:-translate-x-1"
-                      />
+              {/* NO SEMESTERS */}
 
-                    </div>
+              {!loadingSemesters &&
+                !semesterError &&
+                semesters.length === 0 && (
 
-                  </button>
+                  <div className="rounded-2xl border border-gray-100 bg-gray-50 p-8 text-center">
 
-                ))}
+                    <CalendarDays
+                      size={32}
+                      className="mx-auto text-gray-400"
+                    />
 
-              </div>
+                    <h4 className="mt-4 font-bold text-gray-900">
+                      لا توجد سداسيات
+                    </h4>
+
+                    <p className="mt-2 text-sm text-gray-500">
+                      لا توجد سداسيات مرتبطة بهذا المستوى في قاعدة البيانات.
+                    </p>
+
+                  </div>
+
+                )}
+
+              {/* SEMESTERS */}
+
+              {!loadingSemesters &&
+                !semesterError &&
+                semesters.length > 0 && (
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+
+                    {semesters.map(
+                      (semester) => (
+
+                        <button
+                          key={semester.id}
+
+                          /*
+                           * ==========================================
+                           * IMPORTANT:
+                           * Open Semester Space instead of Modules
+                           * ==========================================
+                           */
+
+                          onClick={() => {
+                            console.log(
+                              "OPEN SEMESTER SPACE:",
+                              semester.id,
+                              semester.name
+                            );
+
+                            navigate(
+                              `/semesters/${semester.id}`
+                            );
+                          }}
+
+                          className="group rounded-2xl border border-gray-200 bg-gray-50 p-5 text-right transition duration-300 hover:-translate-y-1 hover:border-green-200 hover:bg-green-50 hover:shadow-lg"
+                        >
+
+                          <div className="flex items-center justify-between">
+
+                            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-green-700 shadow-sm transition group-hover:bg-green-600 group-hover:text-white">
+
+                              <BookOpen size={25} />
+
+                            </div>
+
+                            <span className="rounded-full bg-white px-3 py-1 text-xs font-black text-gray-500 shadow-sm">
+
+                              {semester.semester_number
+                                ? `S${semester.semester_number}`
+                                : semester.name}
+
+                            </span>
+
+                          </div>
+
+                          <h4 className="mt-5 text-lg font-black text-gray-900 group-hover:text-green-700">
+                            {semester.name}
+                          </h4>
+
+                          <p className="mt-2 text-sm leading-6 text-gray-500">
+                            افتح المساحة الأكاديمية الخاصة بهذا السداسي للوصول إلى الدروس والملخصات والامتحانات والأسئلة.
+                          </p>
+
+                          <div className="mt-5 flex items-center justify-between border-t border-gray-200 pt-4">
+
+                            <span className="text-sm font-bold text-green-700">
+                              فتح السداسي
+                            </span>
+
+                            <ChevronLeft
+                              size={19}
+                              className="text-green-700 transition group-hover:-translate-x-1"
+                            />
+
+                          </div>
+
+                        </button>
+
+                      )
+                    )}
+
+                  </div>
+
+                )}
 
               <button
-                onClick={() => setSelectedLevel(null)}
+                onClick={() =>
+                  setSelectedLevel(null)
+                }
                 className="mt-6 w-full rounded-xl border border-gray-200 py-3 font-bold text-gray-600 transition hover:bg-gray-50"
               >
                 إلغاء

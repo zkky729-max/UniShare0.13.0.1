@@ -8,11 +8,14 @@ export async function getSemestersByLevel(
     .from("semesters")
     .select("*")
     .eq("level_id", levelId)
-    .order("semester_number", { ascending: true });
+    .order("semester_number", {
+      ascending: true,
+    });
 
   if (error) {
+    console.error("Error fetching semesters:", error);
     throw error;
   }
 
-  return data as Semester[];
+  return data ?? [];
 }

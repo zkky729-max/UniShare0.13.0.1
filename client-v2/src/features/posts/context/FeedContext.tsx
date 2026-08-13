@@ -7,68 +7,52 @@ import {
   type ReactNode,
 } from "react";
 
-
 import { getPosts } from "../api/getPosts";
 
 import {
   createPost as createPostApi,
 } from "../api/createPost";
 
-
 import {
   deletePost as deletePostApi,
 } from "../api/deletePost";
-
 
 import {
   updatePost as updatePostApi,
 } from "../api/updatePost";
 
-
 import {
   toggleLike as toggleLikeApi,
 } from "../api/toggleLike";
-
-
 
 import {
   usePostsRealtime,
 } from "../realtime/usePostsRealtime";
 
-
 import {
   useLikesRealtime,
 } from "../realtime/useLikesRealtime";
 
-
-
 import type {
   Post,
   AudienceType,
+  AcademicPostType,
 } from "../types/post";
-
-
 
 import type {
   FeedFilter,
 } from "../types/feed";
-
-
 
 // إعادة تصدير حتى لا تنكسر الملفات القديمة
 export type {
   FeedFilter,
 } from "../types/feed";
 
-
-
-
-
-
-
+// ======================================================
+// Create Post Input
+// ======================================================
 
 type CreatePostInput = {
-
   content: string;
 
   images?: File[];
@@ -77,482 +61,294 @@ type CreatePostInput = {
 
   audienceType: AudienceType;
 
+  // Academic Post
+  academicType?: AcademicPostType | null;
+
+  // Semester Space
+  semesterId?: string | null;
 };
 
-
-
-
-
+// ======================================================
+// Update Post Input
+// ======================================================
 
 type UpdatePostInput = {
-
   id: string;
 
   content: string;
-
 };
 
-
-
-
-
-
-
+// ======================================================
+// Feed Context Type
+// ======================================================
 
 type FeedContextType = {
-
   posts: Post[];
 
-  setPosts:
-  React.Dispatch<
+  setPosts: React.Dispatch<
     React.SetStateAction<Post[]>
   >;
 
-
   loading: boolean;
-
 
   error: string | null;
 
-
-  refresh:
-  () => Promise<void>;
-
-
+  refresh: () => Promise<void>;
 
   activeFilter: FeedFilter;
 
-
-  setActiveFilter:
-  (
+  setActiveFilter: (
     filter: FeedFilter
   ) => void;
 
-
-
-  createPost:
-  (
+  createPost: (
     data: CreatePostInput
   ) => Promise<void>;
 
-
-
-  updatePost:
-  (
+  updatePost: (
     data: UpdatePostInput
   ) => Promise<void>;
 
-
-
-  deletePost:
-  (
+  deletePost: (
     id: string
   ) => Promise<void>;
 
-
-
-  toggleLike:
-  (
-    postId:string,
-    likedByMe:boolean
+  toggleLike: (
+    postId: string,
+    likedByMe: boolean
   ) => Promise<void>;
-
 };
 
-
-
-
-
-
-
-
-
+// ======================================================
+// Context
+// ======================================================
 
 const FeedContext =
-createContext<
-  FeedContextType | undefined
->(undefined);
+  createContext<
+    FeedContextType | undefined
+  >(undefined);
 
-
-
-
-
-
-
-
+// ======================================================
+// Provider
+// ======================================================
 
 export function FeedProvider({
   children,
-}:{
-  children:ReactNode;
+}: {
+  children: ReactNode;
 }) {
+  const [posts, setPosts] =
+    useState<Post[]>([]);
 
+  const [loading, setLoading] =
+    useState(true);
 
+  const [error, setError] =
+    useState<string | null>(null);
 
-  const [posts,setPosts] =
-  useState<Post[]>([]);
+  const [activeFilter, setActiveFilter] =
+    useState<FeedFilter>("all");
 
-
-
-  const [loading,setLoading] =
-  useState(true);
-
-
-
-  const [error,setError] =
-  useState<string|null>(null);
-
-
-
-  const [activeFilter,setActiveFilter] =
-  useState<FeedFilter>("all");
-
-
-
-
-
-
-
-
+  // ====================================================
+  // Refresh
+  // ====================================================
 
   const refresh =
-  useCallback(
+    useCallback(
+      async () => {
+        try {
+          setError(null);
 
-    async()=>{
+          const data =
+            await getPosts(
+              activeFilter
+            );
 
+          setPosts(data);
+        } catch (error) {
+          console.error(
+            "FEED REFRESH ERROR:",
+            error
+          );
 
-      try{
+          setError(
+            error instanceof Error
+              ? error.message
+              : "Failed loading posts"
+          );
+        } finally {
+          setLoading(false);
+        }
+      },
+      [activeFilter]
+    );
 
+  // ====================================================
+  // Initial Load / Filter Change
+  // ====================================================
 
-        setError(null);
-
-
-
-        const data =
-        await getPosts(
-          activeFilter
-        );
-
-
-
-        setPosts(data);
-
-
-      }
-
-      catch(error){
-
-
-        console.error(error);
-
-
-        setError(
-
-          error instanceof Error
-
-          ? error.message
-
-          : "Failed loading posts"
-
-        );
-
-
-      }
-
-      finally{
-
-
-        setLoading(false);
-
-
-      }
-
-
-    },
-
-    [
-      activeFilter
-    ]
-
-  );
-
-
-
-
-
-
-
-
-
-  useEffect(()=>{
-
-
+  useEffect(() => {
     setLoading(true);
 
-
     void refresh();
+  }, [refresh]);
 
-
-  },[
-    refresh
-  ]);
-
-
-
-
-
-
-
-
+  // ====================================================
+  // Posts Realtime
+  // ====================================================
 
   usePostsRealtime(
     refresh
   );
 
+  // ====================================================
+  // Likes Realtime
+  // ====================================================
 
   useLikesRealtime(
     refresh
   );
 
-
-
-
-
-
-
-
+  // ====================================================
+  // Create Post
+  // ====================================================
 
   async function createPost(
-    data:CreatePostInput
-  ){
-
-
+    data: CreatePostInput
+  ) {
     await createPostApi({
+      content: data.content,
 
-      content:data.content,
+      images: data.images,
 
-      images:data.images,
-
-      pdf:data.pdf,
+      pdf: data.pdf,
 
       audienceType:
-      data.audienceType,
+        data.audienceType,
 
+      academicType:
+        data.academicType,
+
+      semesterId:
+        data.semesterId,
     });
 
-
-
     await refresh();
-
-
   }
 
-
-
-
-
-
-
-
+  // ====================================================
+  // Update Post
+  // ====================================================
 
   async function updatePost(
-    data:UpdatePostInput
-  ){
-
-
+    data: UpdatePostInput
+  ) {
     await updatePostApi(
-
       data.id,
-
       data.content
-
     );
 
-
-
-    setPosts(current=>
-
-      current.map(post=>
-
+    setPosts((current) =>
+      current.map((post) =>
         post.id === data.id
-
-        ?
-
-        {
-          ...post,
-          content:data.content,
-        }
-
-        :
-
-        post
-
+          ? {
+              ...post,
+              content:
+                data.content,
+            }
+          : post
       )
-
     );
-
-
   }
 
-
-
-
-
-
-
-
+  // ====================================================
+  // Delete Post
+  // ====================================================
 
   async function deletePost(
-    id:string
-  ){
-
-
+    id: string
+  ) {
     await deletePostApi(
       id
     );
 
-
-
-    setPosts(current=>
-
+    setPosts((current) =>
       current.filter(
-        post =>
-        post.id !== id
+        (post) =>
+          post.id !== id
       )
-
     );
-
-
   }
 
-
-
-
-
-
-
-
+  // ====================================================
+  // Toggle Like
+  // ====================================================
 
   async function toggleLike(
-    postId:string,
-    likedByMe:boolean
-  ){
-
-
-    setPosts(current=>
-
-      current.map(post=>{
-
-
-        if(
+    postId: string,
+    likedByMe: boolean
+  ) {
+    // Optimistic update
+    setPosts((current) =>
+      current.map((post) => {
+        if (
           post.id !== postId
-        )
+        ) {
           return post;
-
-
+        }
 
         return {
-
           ...post,
 
-
           likedByMe:
-          !likedByMe,
-
+            !likedByMe,
 
           likes:
-
-          !likedByMe
-
-          ?
-
-          post.likes + 1
-
-          :
-
-          Math.max(
-            0,
-            post.likes - 1
-          ),
-
-
+            !likedByMe
+              ? post.likes + 1
+              : Math.max(
+                  0,
+                  post.likes - 1
+                ),
         };
-
-
       })
-
     );
 
-
-
-
-
-    try{
-
-
+    try {
       await toggleLikeApi(
-
         postId,
-
         likedByMe
-
       );
-
-
-    }
-
-    catch(error){
-
-
+    } catch (error) {
       console.error(
-        "Like failed",
+        "LIKE FAILED:",
         error
       );
 
-
       await refresh();
-
-
     }
-
-
   }
 
-
-
-
-
-
-
-
-
-
-
+  // ====================================================
+  // Provider
+  // ====================================================
 
   return (
-
     <FeedContext.Provider
-
-
       value={{
-
         posts,
 
         setPosts,
-
 
         loading,
 
         error,
 
-
         refresh,
-
 
         activeFilter,
 
         setActiveFilter,
-
 
         createPost,
 
@@ -561,51 +357,28 @@ export function FeedProvider({
         deletePost,
 
         toggleLike,
-
       }}
-
-
     >
-
       {children}
-
     </FeedContext.Provider>
-
   );
-
 }
 
+// ======================================================
+// Hook
+// ======================================================
 
-
-
-
-
-
-
-
-export function useFeed(){
-
-
+export function useFeed() {
   const context =
-  useContext(
-    FeedContext
-  );
+    useContext(
+      FeedContext
+    );
 
-
-
-  if(!context){
-
-
+  if (!context) {
     throw new Error(
       "useFeed must be used inside FeedProvider"
     );
-
-
   }
 
-
-
   return context;
-
-
 }

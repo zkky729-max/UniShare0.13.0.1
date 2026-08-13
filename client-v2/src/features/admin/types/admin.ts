@@ -4,9 +4,8 @@ export type UserRole =
   | "professor"
   | "admin";
 
-
-
 export interface AdminUser {
+  id?: string;
 
   user_id: string;
 
@@ -18,26 +17,19 @@ export interface AdminUser {
 
   avatar_url?: string | null;
 
+  bio?: string | null;
+
+  age?: number | null;
 
   role: UserRole;
 
-
   faculty?: {
-
     name: string;
-
   } | null;
-
-
 
   specialty?: {
-
     name: string;
-
   } | null;
 
-
-
   created_at: string;
-
 }

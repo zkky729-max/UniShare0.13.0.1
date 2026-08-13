@@ -1,38 +1,79 @@
 import { supabase } from "../../../lib/supabaseClient";
-import type { AudienceType } from "../types/post";
+
+import type {
+  AudienceType,
+  AcademicPostType,
+} from "../types/post";
 
 interface CreatePostData {
   content: string;
+
   images?: File[];
+
   pdf?: File | null;
 
   audienceType: AudienceType;
+
+  academicType?: AcademicPostType | null;
+
+  semesterId?: string | null;
 }
 
 export async function createPost({
   content,
   images = [],
-  pdf,
+  pdf = null,
   audienceType,
+  academicType = null,
+  semesterId = null,
 }: CreatePostData) {
-  // =========================
+  // =====================================================
+  // Validation
+  // =====================================================
+
+  const cleanContent = content.trim();
+
+  if (!cleanContent) {
+    throw new Error("محتوى المنشور مطلوب.");
+  }
+
+  // المنشورات الأكاديمية يجب أن ترتبط بسداسي
+  if (
+    audienceType === "academic" &&
+    !semesterId
+  ) {
+    throw new Error(
+      "معرف السداسي مطلوب لهذا المنشور."
+    );
+  }
+
+  // =====================================================
   // Current User
-  // =========================
+  // =====================================================
 
   const {
     data: { user },
     error: userError,
   } = await supabase.auth.getUser();
 
-  if (userError) throw userError;
+  if (userError) {
+    console.error(
+      "AUTH ERROR:",
+      userError
+    );
 
-  if (!user) {
-    throw new Error("يجب تسجيل الدخول");
+    throw userError;
   }
 
-  // =========================
+  if (!user) {
+    throw new Error(
+      "يجب تسجيل الدخول أولًا."
+    );
+  }
+
+  // =====================================================
   // Current Profile
-  // =========================
+  // =====================================================
 
   const {
     data: profile,
@@ -49,102 +90,195 @@ export async function createPost({
     .single();
 
   if (profileError) {
-    console.error(profileError);
+    console.error(
+      "PROFILE ERROR:",
+      profileError
+    );
+
     throw profileError;
   }
 
-  // =========================
+  // =====================================================
   // Upload Images
-  // =========================
+  // =====================================================
 
   const imageUrls: string[] = [];
 
   for (const image of images) {
-    const imageName = `${user.id}-${Date.now()}-${image.name}`;
+    const safeName =
+      image.name
+        .replace(/\s+/g, "-")
+        .replace(/[^a-zA-Z0-9._-]/g, "");
 
-    const { error } = await supabase.storage
+    const imageName =
+      `${user.id}/${Date.now()}-${safeName}`;
+
+    const {
+      error: uploadError,
+    } = await supabase.storage
       .from("posts")
-      .upload(imageName, image, {
-        upsert: true,
-      });
+      .upload(
+        imageName,
+        image,
+        {
+          upsert: false,
+        }
+      );
 
-    if (error) throw error;
+    if (uploadError) {
+      console.error(
+        "IMAGE UPLOAD ERROR:",
+        uploadError
+      );
 
-    const url = supabase.storage
+      throw uploadError;
+    }
+
+    const {
+      data: publicUrlData,
+    } = supabase.storage
       .from("posts")
-      .getPublicUrl(imageName).data.publicUrl;
+      .getPublicUrl(
+        imageName
+      );
 
-    imageUrls.push(url);
+    imageUrls.push(
+      publicUrlData.publicUrl
+    );
   }
 
-  // =========================
+  // =====================================================
   // Upload PDF
-  // =========================
+  // =====================================================
 
   let pdfUrl: string | null = null;
 
+  let pdfName: string | null = null;
+
   if (pdf) {
-    const pdfName = `${user.id}-${Date.now()}-${pdf.name}`;
+    const safePdfName =
+      pdf.name
+        .replace(/\s+/g, "-")
+        .replace(/[^a-zA-Z0-9._-]/g, "");
 
-    const { error } = await supabase.storage
+    const storagePdfName =
+      `${user.id}/${Date.now()}-${safePdfName}`;
+
+    const {
+      error: pdfUploadError,
+    } = await supabase.storage
       .from("posts")
-      .upload(pdfName, pdf, {
-        upsert: true,
-      });
+      .upload(
+        storagePdfName,
+        pdf,
+        {
+          upsert: false,
+        }
+      );
 
-    if (error) throw error;
+    if (pdfUploadError) {
+      console.error(
+        "PDF UPLOAD ERROR:",
+        pdfUploadError
+      );
 
-    pdfUrl = supabase.storage
+      throw pdfUploadError;
+    }
+
+    const {
+      data: publicPdfData,
+    } = supabase.storage
       .from("posts")
-      .getPublicUrl(pdfName).data.publicUrl;
+      .getPublicUrl(
+        storagePdfName
+      );
+
+    pdfUrl =
+      publicPdfData.publicUrl;
+
+    pdfName = pdf.name;
   }
 
-  // =========================
+  // =====================================================
+  // Academic Context
+  // =====================================================
+
+  // audience_type في قاعدة البيانات الحالية:
+  //
+  // public
+  // academic
+  //
+  // لذلك لا نستخدم:
+  // faculty / specialty / level / semester / module
+  // كقيم لـ audience_type.
+
+  const isAcademic =
+    audienceType === "academic";
+
+  // =====================================================
   // Insert Post
-  // =========================
+  // =====================================================
 
-  const { error } = await supabase
-    .from("posts")
-    .insert({
-      user_id: user.id,
+  const { data, error } =
+    await supabase
+      .from("posts")
+      .insert({
+        user_id: user.id,
 
-      content,
+        content: cleanContent,
 
-      images_urls: imageUrls,
+        images_urls: imageUrls,
 
-      pdf_url: pdfUrl,
+        pdf_url: pdfUrl,
 
-      audience_type: audienceType,
+        pdf_name: pdfName,
 
-      faculty_id:
-        audienceType === "faculty" ||
-        audienceType === "specialty" ||
-        audienceType === "level" ||
-        audienceType === "module"
-          ? profile?.faculty_id ?? null
-          : null,
+        audience_type:
+          audienceType,
 
-      specialty_id:
-        audienceType === "specialty" ||
-        audienceType === "level" ||
-        audienceType === "module"
-          ? profile?.specialty_id ?? null
-          : null,
+        academic_type:
+          academicType,
 
-      level_id:
-        audienceType === "level" ||
-        audienceType === "module"
-          ? profile?.level_id ?? null
-          : null,
+        // السياق الأكاديمي الحالي
+        faculty_id:
+          isAcademic
+            ? profile?.faculty_id ?? null
+            : null,
 
-      module_id:
-        audienceType === "module"
-          ? profile?.module_id ?? null
-          : null,
-    });
+        specialty_id:
+          isAcademic
+            ? profile?.specialty_id ?? null
+            : null,
+
+        level_id:
+          isAcademic
+            ? profile?.level_id ?? null
+            : null,
+
+        semester_id:
+          isAcademic
+            ? semesterId
+            : null,
+
+        module_id:
+          null,
+      })
+      .select("*")
+      .single();
 
   if (error) {
-    console.error(error);
+    console.error(
+      "CREATE POST ERROR:",
+      error
+    );
+
     throw error;
   }
+
+  console.log(
+    "ACADEMIC POST CREATED:",
+    data
+  );
+
+  return data;
 }

@@ -5,27 +5,35 @@ import { getSemestersByLevel } from "../api/semesters";
 import type { Semester } from "../types";
 
 export default function Semesters() {
-  const { levelId } = useParams();
+  const { levelId } = useParams<{ levelId: string }>();
   const navigate = useNavigate();
 
   const [semesters, setSemesters] = useState<Semester[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!levelId) return;
+    if (!levelId) {
+      setLoading(false);
+      return;
+    }
 
-    const loadSemesters = async () => {
+    async function loadSemesters(id: string) {
       try {
-        const data = await getSemestersByLevel(levelId);
+        setLoading(true);
+
+        const data = await getSemestersByLevel(id);
+
+        console.log("SEMESTERS:", data);
+
         setSemesters(data);
       } catch (error) {
-        console.error(error);
+        console.error("Error loading semesters:", error);
       } finally {
         setLoading(false);
       }
-    };
+    }
 
-    loadSemesters();
+    loadSemesters(levelId);
   }, [levelId]);
 
   if (loading) {
@@ -51,9 +59,15 @@ export default function Semesters() {
           {semesters.map((semester) => (
             <div
               key={semester.id}
-              onClick={() =>
-                navigate(`/semesters/${semester.id}/modules`)
-              }
+              onClick={() => {
+                console.log(
+                  "OPEN SEMESTER:",
+                  semester.id,
+                  semester.name
+                );
+
+                navigate(`/semesters/${semester.id}/modules`);
+              }}
               className="cursor-pointer rounded-xl border p-5 hover:shadow-lg transition"
             >
               <h2 className="text-xl font-semibold">
@@ -62,6 +76,10 @@ export default function Semesters() {
 
               <p className="text-gray-500 mt-2">
                 Semester {semester.semester_number}
+              </p>
+
+              <p className="text-xs text-gray-400 mt-2 break-all">
+                ID: {semester.id}
               </p>
             </div>
           ))}

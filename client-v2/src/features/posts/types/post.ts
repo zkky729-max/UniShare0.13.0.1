@@ -1,16 +1,15 @@
 export type AudienceType =
   | "public"
-  | "faculty"
-  | "specialty"
-  | "level"
-  | "module";
+  | "academic";
 
-
+export type AcademicPostType =
+  | "lesson"
+  | "summary"
+  | "exam"
+  | "question";
 
 export interface Post {
-
   id: string;
-
 
   author: {
     id: string;
@@ -18,23 +17,21 @@ export interface Post {
     avatar?: string;
   };
 
-
   content: string;
-
 
   image?: string;
 
-
   images_urls?: string[];
-
 
   pdf?: string;
 
-
-
+  // =========================
   // Academic Community
+  // =========================
 
   audienceType?: AudienceType;
+
+  academicType?: AcademicPostType | null;
 
   facultyId?: string | null;
 
@@ -42,25 +39,23 @@ export interface Post {
 
   levelId?: string | null;
 
+  semesterId?: string | null;
+
   moduleId?: string | null;
 
-
+  // =========================
+  // Engagement
+  // =========================
 
   likes: number;
 
-
   likedByMe: boolean;
-
 
   comments: number;
 
-
   shares: number;
-
 
   createdAt: string;
 
-
   isOwner: boolean;
-
 }

@@ -42,7 +42,9 @@ import Faculties from "./features/faculties/pages/Faculties";
 import FacultySpacePage from "./features/faculties/pages/FacultySpacePage";
 import LevelsPage from "./features/levels/pages/LevelsPage";
 import Semesters from "./features/semesters/pages/Semesters";
+import SemesterSpacePage from "./features/semesters/pages/SemesterSpacePage";
 import Modules from "./features/modules/pages/Modules";
+import Subjects from "./features/subjects/pages/Subjects";
 
 // Admin
 import AdminRoutes from "./features/admin/routes/adminRoutes";
@@ -53,9 +55,9 @@ export default function App() {
       <FeedProvider>
         <Routes>
 
-          {/* =========================
-              Public
-          ========================= */}
+          {/* =====================================================
+              PUBLIC
+          ===================================================== */}
 
           <Route
             path="/"
@@ -82,35 +84,37 @@ export default function App() {
             element={<CreateAvatar />}
           />
 
-          {/* =========================
-              Admin
-          ========================= */}
+
+          {/* =====================================================
+              ADMIN
+          ===================================================== */}
 
           <Route
             path="/admin/*"
             element={<AdminRoutes />}
           />
 
-          {/* =========================
-              Protected
-          ========================= */}
+
+          {/* =====================================================
+              PROTECTED AREA
+          ===================================================== */}
 
           <Route element={<ProtectedRoute />}>
-
             <Route element={<DashboardLayout />}>
 
-              {/* =========================
-                  Dashboard
-              ========================= */}
+              {/* =================================================
+                  DASHBOARD
+              ================================================= */}
 
               <Route
                 path="/dashboard"
                 element={<Dashboard />}
               />
 
-              {/* =========================
-                  Profile
-              ========================= */}
+
+              {/* =================================================
+                  PROFILE
+              ================================================= */}
 
               <Route
                 path="/profile"
@@ -122,18 +126,20 @@ export default function App() {
                 element={<EditProfile />}
               />
 
-              {/* =========================
-                  Posts
-              ========================= */}
+
+              {/* =================================================
+                  GLOBAL POSTS
+              ================================================= */}
 
               <Route
                 path="/posts"
                 element={<PostsPage />}
               />
 
-              {/* =========================
-                  Countries
-              ========================= */}
+
+              {/* =================================================
+                  COUNTRIES
+              ================================================= */}
 
               <Route
                 path="/countries"
@@ -145,9 +151,10 @@ export default function App() {
                 element={<CountryDetailsPage />}
               />
 
-              {/* =========================
-                  Universities
-              ========================= */}
+
+              {/* =================================================
+                  UNIVERSITIES
+              ================================================= */}
 
               <Route
                 path="/universities"
@@ -159,57 +166,90 @@ export default function App() {
                 element={<UniversityDetailsPage />}
               />
 
-              {/* =========================
-                  Faculties
-              ========================= */}
+
+              {/* =================================================
+                  FACULTIES
+              ================================================= */}
 
               <Route
                 path="/faculties"
                 element={<Faculties />}
               />
 
-              {/* =========================
-                  Faculty Space
-              ========================= */}
+
+              {/* =================================================
+                  FACULTY SPACE
+              ================================================= */}
 
               <Route
                 path="/faculties/:id/specialties"
                 element={<FacultySpacePage />}
               />
 
-              {/* =========================
-                  Specialty → Levels
-              ========================= */}
+
+              {/* =================================================
+                  SPECIALTY → LEVELS
+              ================================================= */}
 
               <Route
                 path="/specialties/:id/levels"
                 element={<LevelsPage />}
               />
 
-              {/* =========================
-                  Level → Semesters
-              ========================= */}
+
+              {/* =================================================
+                  LEVEL → SEMESTERS
+              ================================================= */}
 
               <Route
                 path="/levels/:levelId/semesters"
                 element={<Semesters />}
               />
 
-              {/* =========================
-                  Semester → Modules
-              ========================= */}
+
+              {/* =================================================
+                  SEMESTER SPACE
+                  
+                  عند اختيار السداسي:
+                  /semesters/:semesterId
+
+                  هذه هي الصفحة الرئيسية للسداسي.
+              ================================================= */}
+
+              <Route
+                path="/semesters/:semesterId"
+                element={<SemesterSpacePage />}
+              />
+
+
+              {/* =================================================
+                  SEMESTER → MODULES
+                  
+                  مسار منفصل لعرض الوحدات فقط.
+              ================================================= */}
 
               <Route
                 path="/semesters/:semesterId/modules"
                 element={<Modules />}
               />
 
+
+              {/* =================================================
+                  MODULE → SUBJECTS
+              ================================================= */}
+
+              <Route
+                path="/modules/:moduleId/subjects"
+                element={<Subjects />}
+              />
+
             </Route>
           </Route>
 
-          {/* =========================
-              Fallback
-          ========================= */}
+
+          {/* =====================================================
+              FALLBACK
+          ===================================================== */}
 
           <Route
             path="*"
